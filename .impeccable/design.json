@@ -1,0 +1,374 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-09T16:20:18-03:00",
+  "title": "Design System: Painel de Serviços",
+  "extensions": {
+    "colorMeta": {
+      "red": {
+        "role": "primary",
+        "displayName": "Utility red",
+        "canonical": "#e60012",
+        "tonalRamp": [
+          "#1d0201",
+          "#470002",
+          "#730205",
+          "#a3010a",
+          "#d50311",
+          "#ff3630",
+          "#fea195",
+          "#fee9e6"
+        ]
+      },
+      "red-dark": {
+        "role": "primary",
+        "displayName": "Deep red",
+        "canonical": "#bd0010",
+        "tonalRamp": [
+          "#1b0302",
+          "#470002",
+          "#730207",
+          "#a3020d",
+          "#ce2323",
+          "#f34c43",
+          "#fea196",
+          "#fee9e6"
+        ]
+      },
+      "red-wash": {
+        "role": "primary",
+        "displayName": "Soft red wash",
+        "canonical": "#fff1f2",
+        "tonalRamp": [
+          "#0d0b0b",
+          "#262020",
+          "#423738",
+          "#5d5253",
+          "#7a6e6f",
+          "#988c8c",
+          "#c6babb",
+          "#f0eeee"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper white",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#222222",
+          "#3a3a3a",
+          "#555555",
+          "#717171",
+          "#8f8f8f",
+          "#bebebe",
+          "#eeeeee"
+        ]
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "Light gray ground",
+        "canonical": "#efefef",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#222222",
+          "#3a3a3a",
+          "#555555",
+          "#717171",
+          "#8f8f8f",
+          "#bebebe",
+          "#eeeeee"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#111111",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#222222",
+          "#3a3a3a",
+          "#555555",
+          "#717171",
+          "#8f8f8f",
+          "#bebebe",
+          "#eeeeee"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted gray",
+        "canonical": "#595959",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#222222",
+          "#3a3a3a",
+          "#555555",
+          "#717171",
+          "#8f8f8f",
+          "#bebebe",
+          "#eeeeee"
+        ]
+      },
+      "muted-strong": {
+        "role": "neutral",
+        "displayName": "Strong muted gray",
+        "canonical": "#424242",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#222222",
+          "#3a3a3a",
+          "#555555",
+          "#717171",
+          "#8f8f8f",
+          "#bebebe",
+          "#eeeeee"
+        ]
+      },
+      "gray-mid": {
+        "role": "neutral",
+        "displayName": "Mid gray",
+        "canonical": "#d6d6d6",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#222222",
+          "#3a3a3a",
+          "#555555",
+          "#717171",
+          "#8f8f8f",
+          "#bebebe",
+          "#eeeeee"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Rule gray",
+        "canonical": "#e0e0e0",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#222222",
+          "#3a3a3a",
+          "#555555",
+          "#717171",
+          "#8f8f8f",
+          "#bebebe",
+          "#eeeeee"
+        ]
+      },
+      "green": {
+        "role": "neutral",
+        "displayName": "Workshop green status",
+        "canonical": "#1f5f37",
+        "tonalRamp": [
+          "#050e07",
+          "#012a12",
+          "#004722",
+          "#24643b",
+          "#438157",
+          "#61a074",
+          "#97cda5",
+          "#e7f2e9"
+        ]
+      },
+      "green-wash": {
+        "role": "neutral",
+        "displayName": "Pale green status",
+        "canonical": "#e7f1e9",
+        "tonalRamp": [
+          "#0a0c0a",
+          "#1e231f",
+          "#353d37",
+          "#4f5851",
+          "#6b746d",
+          "#89928b",
+          "#b8c0ba",
+          "#edefed"
+        ]
+      },
+      "focus": {
+        "role": "primary",
+        "displayName": "Focus red",
+        "canonical": "#9f0010",
+        "tonalRamp": [
+          "#190403",
+          "#470103",
+          "#730109",
+          "#a20613",
+          "#c53633",
+          "#e85950",
+          "#fea197",
+          "#ffe9e6"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page-level task heading at desktop width."
+      },
+      "headline-mobile": {
+        "displayName": "Mobile headline",
+        "purpose": "Responsive page heading at the narrow breakpoint."
+      },
+      "title": {
+        "displayName": "Panel title",
+        "purpose": "Panel-level headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default interface copy."
+      },
+      "body-mobile": {
+        "displayName": "Mobile body",
+        "purpose": "Responsive body size at the narrow breakpoint."
+      },
+      "compact": {
+        "displayName": "Compact text",
+        "purpose": "Table content and supporting controls."
+      },
+      "control": {
+        "displayName": "Control label",
+        "purpose": "Action-button labels."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Compact navigation caption."
+      },
+      "tag": {
+        "displayName": "Tag",
+        "purpose": "Status and group markers."
+      },
+      "metric": {
+        "displayName": "Summary value",
+        "purpose": "Batch totals and counts at desktop width."
+      },
+      "metric-mobile": {
+        "displayName": "Mobile summary value",
+        "purpose": "Responsive summary totals and counts at the narrow breakpoint."
+      },
+      "table-header": {
+        "displayName": "Table header",
+        "purpose": "Sticky table column labels."
+      },
+      "utility-tab": {
+        "displayName": "Group-boundary tab",
+        "purpose": "Small dashboard-specific group marker."
+      }
+    },
+    "breakpoints": [
+      {
+        "name": "max-1120",
+        "value": "1120px"
+      },
+      {
+        "name": "max-900",
+        "value": "900px"
+      },
+      {
+        "name": "max-620",
+        "value": "620px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Primary action for adding a service row or confirming a grouping action.",
+      "html": "<button class=\"ds-button-primary\" type=\"button\">Adicionar talão</button>",
+      "css": ".ds-button-primary { min-height: 35px; border: 1px solid transparent; padding: 0 12px; background: var(--red); color: #fff; font-family: var(--font-ui); font-size: 11px; font-weight: 700; white-space: nowrap; } .ds-button-primary:hover:not(:disabled) { background: var(--red-dark); } .ds-button-primary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; } .ds-button-primary:disabled { cursor: not-allowed; opacity: .48; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Secondary review action beneath the grouping panel.",
+      "html": "<button class=\"ds-button-secondary\" type=\"button\">Conferir lote</button>",
+      "css": ".ds-button-secondary { min-height: 35px; border: 1px solid transparent; padding: 0 12px; background: var(--ink); color: #fff; font-family: var(--font-ui); font-size: 11px; font-weight: 700; white-space: nowrap; } .ds-button-secondary:hover:not(:disabled) { background: #333; } .ds-button-secondary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; } .ds-button-secondary:disabled { cursor: not-allowed; opacity: .48; }"
+    },
+    {
+      "name": "Navigation Link",
+      "kind": "nav",
+      "refersTo": "navigation-link",
+      "description": "Compact side-navigation item with a clear current-page state.",
+      "html": "<a class=\"ds-navigation-link\" href=\"#entries\" aria-current=\"page\">Digitar talões</a>",
+      "css": ".ds-navigation-link { min-height: 38px; display: flex; align-items: center; padding: 8px 10px; color: var(--muted-strong); text-decoration: none; font-family: var(--font-ui); font-size: 12px; font-weight: 500; } .ds-navigation-link:hover { background: #f4f4f4; color: var(--ink); } .ds-navigation-link[aria-current=\"page\"] { background: var(--red-wash); color: var(--red-dark); font-weight: 700; } .ds-navigation-link:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }"
+    },
+    {
+      "name": "Table Field",
+      "kind": "input",
+      "refersTo": "table-field",
+      "description": "Inline editable description or individual amount in the ordered service table.",
+      "html": "<input class=\"ds-table-field\" value=\"Diagnóstico elétrico\" aria-label=\"Descrição do serviço\" />",
+      "css": ".ds-table-field { width: 100%; min-height: 32px; border: 1px solid transparent; border-bottom-color: #c5c5c5; border-radius: 0; padding: 4px 7px; background: transparent; color: var(--ink); font-family: var(--font-ui); font-size: 11px; } .ds-table-field:hover { border-color: #b8b8b8; background: #fff; } .ds-table-field:focus { border-color: var(--red); outline: 2px solid var(--red); outline-offset: 0; background: #fff; } .ds-table-field[aria-invalid=\"true\"] { border-color: var(--red); background: #fff8f8; }"
+    },
+    {
+      "name": "Review Status Tag",
+      "kind": "chip",
+      "refersTo": "status-tag",
+      "description": "Non-interactive tag for draft and completed review states.",
+      "html": "<span class=\"ds-status-tag\">EM DIGITAÇÃO</span>",
+      "css": ".ds-status-tag { display: inline-flex; align-items: center; min-height: 20px; padding: 2px 6px; background: var(--red-wash); color: var(--red-dark); font-family: var(--font-ui); font-size: 9px; font-weight: 700; letter-spacing: .04em; white-space: nowrap; } .ds-status-tag.ds-status-tag-done { background: var(--green-wash); color: var(--green); }"
+    },
+    {
+      "name": "Group Tag",
+      "kind": "chip",
+      "refersTo": "group-tag",
+      "description": "Rectangular label for a group number or pending state in the table and summary.",
+      "html": "<span class=\"ds-group-tag\">G01</span>",
+      "css": ".ds-group-tag { display: inline-flex; align-items: center; min-height: 20px; padding: 2px 6px; background: var(--red); color: #fff; font-family: var(--font-ui); font-size: 9px; font-weight: 700; letter-spacing: .04em; white-space: nowrap; } .ds-group-tag.ds-group-tag-pending { background: #ededed; color: var(--muted-strong); }"
+    },
+    {
+      "name": "Work Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Flat bordered frame for the entry table or grouping controls.",
+      "html": "<section class=\"ds-panel\"><header class=\"ds-panel-heading\"><h2>Serviços do lote</h2><p>Tab avança entre campos.</p></header></section>",
+      "css": ".ds-panel { min-width: 0; background: var(--paper); border: 1px solid var(--line); } .ds-panel-heading { min-height: 62px; padding: 11px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); } .ds-panel-heading h2 { margin: 0 0 3px; font-family: var(--font-ui); font-size: 14px; line-height: 1.3; font-weight: 700; } .ds-panel-heading p { margin: 0; color: var(--muted); font-family: var(--font-ui); font-size: 10px; }"
+    },
+    {
+      "name": "Group Boundary Tab",
+      "kind": "custom",
+      "refersTo": "group-tag",
+      "description": "Dashboard-specific red group marker paired with the preserved sequence range and group total.",
+      "html": "<div class=\"ds-group-boundary\"><span class=\"ds-group-boundary-tab\">GRUPO 01</span><span class=\"ds-group-boundary-range\">Talões 041–043 · 3 serviços</span><strong>R$ 540,00</strong></div>",
+      "css": ".ds-group-boundary { min-height: 34px; padding: 5px 9px; background: #fff7f7; border-bottom: 1px solid #f1c9cc; color: var(--muted); font-family: var(--font-ui); font-size: 10px; } .ds-group-boundary-tab { display: inline-flex; min-height: 18px; align-items: center; margin-right: 9px; padding: 2px 5px; background: var(--red); color: #fff; font-size: 8px; font-weight: 700; letter-spacing: .07em; white-space: nowrap; } .ds-group-boundary-range { font-size: 10px; } .ds-group-boundary strong { float: right; color: var(--ink); font-size: 11px; font-variant-numeric: tabular-nums; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Workshop Ledger",
+    "overview": "The implementation treats the screen as a working ledger rather than a dashboard of promotional cards. The selected Japanese high-density web direction is expressed through compact Noto Sans JP typography, white work surfaces on a light-gray ground, ink text, a disciplined utility red, and fine rule borders. Familiar links, buttons, fields, and a semantic data table remain ordinary web controls; the numbered service sequence and small red group-boundary tab provide the dashboard's signature without ornamental imagery or invented branding.\n\nThis is an Operate surface: prioritize fast transcription, individually visible values, count-and-total scanning, and review on a desktop while keeping the same work accessible on a phone. Sample records are explicitly fictitious and state exists only in the current session; no raster assets ship in the application. The target-based grouping interpretation is a prototype assumption local to this dashboard, not a system-wide interaction convention.",
+    "keyCharacteristics": [
+      "Compact, data-dense workbench centered on an ordered service table.",
+      "High-contrast utility red used for actions and meaningful state.",
+      "Flat white and gray surfaces separated by fine borders, not shadows.",
+      "Responsive shell that moves from side navigation to a horizontal mobile bar."
+    ],
+    "rules": [
+      {
+        "name": "The Utility Red Rule",
+        "body": "Keep red as the single signal accent for primary actions and marked states; do not add decorative accent colors.",
+        "section": "colors"
+      },
+      {
+        "name": "The Flat Frame Rule",
+        "body": "Panels stay unshadowed; distinguish adjacent work areas with borders and restrained surface contrast.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do use the self-hosted Noto Sans JP stack with its declared Arial, sans-serif fallback.",
+      "Do keep surfaces flat and separate work areas with the implemented border and neutral fills.",
+      "Do keep service sequence and individual values legible while group markers add context.",
+      "Do preserve the visible keyboard-focus treatment and the compact, rectangular form language.",
+      "Do retain the responsive transition from side navigation to horizontal navigation at the implemented breakpoints.",
+      "Do label demo records as fictitious; no real records or brand claims are established."
+    ],
+    "donts": [
+      "Don't add shadows to panels or summary surfaces.",
+      "Don't turn compact controls or tags into rounded pills.",
+      "Don't add decorative accent colors or ornamental imagery beyond the selected web direction's implemented red-tab signature.",
+      "Don't present the current target-grouping assumption as a settled product or system-wide rule."
+    ]
+  }
+}
