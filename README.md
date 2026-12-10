@@ -9,12 +9,14 @@ Interface web em Next.js + TypeScript, preparada para Vercel. O protótipo usa a
 ## Desenvolvimento
 
 ```bash
+source ~/.nvm/nvm.sh
+nvm install
 nvm use
-npm install
-npm run dev
+pnpm install
+pnpm dev
 ```
 
-Abra http://localhost:3000. Verificações: `npm test`, `npm run lint` e `npm run build`.
+Abra http://localhost:3000. Verificações: `pnpm test`, `pnpm lint` e `pnpm build`.
 
 ## Etapas futuras (não implementadas)
 

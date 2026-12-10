@@ -1,25 +1,46 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  buildServiceEntry,
   createManualGroup,
   groupServicesByTarget,
+  localDateInputValue,
   parseAmountToCents,
 } from "./grouping.ts";
+import { getEntryNavigationAction } from "./keyboard-shortcuts.ts";
+import { mapServiceSlip, type ServiceSlipDraft } from "./service-records.ts";
 
 const entries = [
-  { id: "041", sequence: 41, description: "Diagnóstico elétrico", amountCents: 18_000 },
-  { id: "042", sequence: 42, description: "Reparo de chicote", amountCents: 24_000 },
-  { id: "043", sequence: 43, description: "Teste de alternador", amountCents: 12_000 },
-  { id: "044", sequence: 44, description: "Revisão de iluminação", amountCents: 9_500 },
+  { id: "041", sequence: 41, description: "Diagnóstico elétrico", date: "2026-12-09", amountCents: 18_000 },
+  { id: "042", sequence: 42, description: "Reparo de chicote", date: "2026-12-09", amountCents: 24_000 },
+  { id: "043", sequence: 43, description: "Teste de alternador", date: "2026-12-09", amountCents: 12_000 },
+  { id: "044", sequence: 44, description: "Revisão de iluminação", date: "2026-12-09", amountCents: 9_500 },
 ];
 
-test("automatic groups close at the target and include the service that crosses it", () => {
+test("automatic grouping chooses an exact combination instead of the first overshoot", () => {
+  const result = groupServicesByTarget([
+    { id: "001", sequence: 1, description: "", date: "", amountCents: 5_500 },
+    { id: "002", sequence: 2, description: "", date: "", amountCents: 2_300 },
+    { id: "003", sequence: 3, description: "", date: "", amountCents: 3_200 },
+    { id: "004", sequence: 4, description: "", date: "", amountCents: 2_100 },
+    { id: "005", sequence: 5, description: "", date: "", amountCents: 35_000 },
+    { id: "006", sequence: 6, description: "", date: "", amountCents: 25_100 },
+    { id: "007", sequence: 7, description: "", date: "", amountCents: 1_900 },
+  ], 50_000);
+
+  assert.equal(result.groups.length, 1);
+  assert.deepEqual(result.groups[0].entries.map((entry) => entry.id), ["001", "002", "003", "004", "005", "007"]);
+  assert.equal(result.groups[0].totalCents, 50_000);
+  assert.deepEqual(result.pending.map((entry) => entry.id), ["006"]);
+});
+
+test("automatic grouping minimizes the overshoot when an exact target is unavailable", () => {
   const result = groupServicesByTarget(entries, 50_000);
 
   assert.equal(result.groups.length, 1);
-  assert.deepEqual(result.groups[0].entries.map((entry) => entry.id), ["041", "042", "043"]);
-  assert.equal(result.groups[0].totalCents, 54_000);
-  assert.deepEqual(result.pending.map((entry) => entry.id), ["044"]);
+  assert.deepEqual(result.groups[0].entries.map((entry) => entry.id), ["041", "042", "044"]);
+  assert.equal(result.groups[0].totalCents, 51_500);
+  assert.deepEqual(result.pending.map((entry) => entry.id), ["043"]);
 });
 
 test("manual groups keep selected services in insertion order", () => {
@@ -33,4 +54,112 @@ test("Brazilian currency input is parsed into integer cents", () => {
   assert.equal(parseAmountToCents("R$ 1.234,56"), 123_456);
   assert.equal(parseAmountToCents("120,5"), 12_050);
   assert.equal(parseAmountToCents("1,234"), null);
+});
+
+test("a slip is valid with a price even when its description is blank", () => {
+  assert.deepEqual(buildServiceEntry({
+    id: "045",
+    sequence: 45,
+    description: "   ",
+    date: "2026-12-09",
+    amountText: "75,00",
+  }), {
+    id: "045",
+    sequence: 45,
+    description: "",
+    date: "2026-12-09",
+    amountCents: 7_500,
+  });
+  assert.equal(buildServiceEntry({ id: "046", sequence: 46, description: "", date: "", amountText: "" }), null);
+});
+
+test("date input defaults use the local calendar date", () => {
+  assert.equal(localDateInputValue(new Date(2026, 11, 9)), "2026-12-09");
+});
+
+test("automatic grouping always starts with the earliest inserted slips", () => {
+  const result = groupServicesByTarget([
+    { id: "later", sequence: 2, description: "", date: "2026-12-09", amountCents: 3_000 },
+    { id: "first", sequence: 1, description: "", date: "2026-12-09", amountCents: 4_000 },
+    { id: "last", sequence: 3, description: "", date: "2026-12-09", amountCents: 5_000 },
+  ], 7_000);
+
+  assert.deepEqual(result.groups[0]?.entries.map((entry) => entry.id), ["first", "later"]);
+  assert.deepEqual(result.pending.map((entry) => entry.id), ["last"]);
+});
+
+test("saved service slips hydrate an editable draft with optional fields and manual group", () => {
+  assert.deepEqual(mapServiceSlip({
+    id: 42,
+    sequence: 8,
+    amount_cents: 123_456,
+    service_date: null,
+    description: "  Troca de filtro  ",
+    manual_group_id: 3,
+  }), {
+    id: "42",
+    dbId: 42,
+    sequence: 8,
+    amountText: "1234,56",
+    date: "",
+    dateEdited: false,
+    description: "Troca de filtro",
+    manualGroupId: 3,
+    revision: 0,
+    syncStatus: "saved",
+  });
+});
+
+test("slip shortcuts support next, previous, field navigation, and explicit deletion", () => {
+  assert.equal(getEntryNavigationAction({ key: "Enter", field: "amount" }), "next");
+  assert.equal(getEntryNavigationAction({ key: "Enter", shiftKey: true, field: "amount" }), "previous");
+  assert.equal(getEntryNavigationAction({ key: "ArrowUp", altKey: true, field: "description" }), "previous");
+  assert.equal(getEntryNavigationAction({ key: "ArrowDown", altKey: true, field: "date" }), "next");
+  assert.equal(getEntryNavigationAction({ key: "Backspace", altKey: true, field: "amount" }), "remove");
+  assert.equal(getEntryNavigationAction({ key: "Enter", field: "description" }), null);
+  assert.equal(getEntryNavigationAction({ key: "Backspace", ctrlKey: true, field: "amount" }), null);
+});
+
+test("spoken amounts fill the blank draft first and append pending rows in order", async () => {
+  const serviceRecords = await import("./service-records.ts");
+  const appendSpokenAmounts = (serviceRecords as unknown as {
+    appendSpokenAmounts?: (
+      entries: ServiceSlipDraft[],
+      amountTexts: string[],
+      defaultDate: string,
+      idSeed: number,
+    ) => ServiceSlipDraft[];
+  }).appendSpokenAmounts;
+  assert.equal(typeof appendSpokenAmounts, "function", "spoken draft helper should be available");
+  if (!appendSpokenAmounts) return;
+
+  const saved = mapServiceSlip({
+    id: 1,
+    sequence: 1,
+    amount_cents: 10_000,
+    service_date: null,
+    description: null,
+    manual_group_id: null,
+  });
+  const blank: ServiceSlipDraft = {
+    id: "local-2",
+    dbId: null,
+    sequence: 2,
+    amountText: "",
+    date: "",
+    dateEdited: false,
+    description: "Nota preservada",
+    manualGroupId: null,
+    revision: 0,
+    syncStatus: "draft",
+  };
+
+  const result = appendSpokenAmounts([saved, blank], ["55,00", "23,50"], "2026-12-10", 123);
+  assert.deepEqual(result.map(({ sequence, amountText, date, syncStatus }) => ({ sequence, amountText, date, syncStatus })), [
+    { sequence: 1, amountText: "100,00", date: "", syncStatus: "saved" },
+    { sequence: 2, amountText: "55,00", date: "2026-12-10", syncStatus: "pending" },
+    { sequence: 3, amountText: "23,50", date: "2026-12-10", syncStatus: "pending" },
+  ]);
+  assert.equal(result[1]?.description, "Nota preservada");
+  assert.equal(blank.amountText, "");
 });

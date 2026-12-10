@@ -12,3 +12,4 @@ npm-debug.log*
 /.impeccable/mocks/
 /.impeccable/review/
 /.impeccable/config.local.json
+.vercel

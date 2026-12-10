@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Painel de Serviços",
-  description: "Registro e agrupamento de serviços da oficina — protótipo de interface.",
+  description: "Registro privado e agrupamento de talões de serviço da oficina.",
 };
 
 export default function RootLayout({
