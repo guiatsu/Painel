@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-Next.js + TypeScript, chosen for a UI-first project intended for Vercel. Supabase and APIs are future phases, not part of the initial interface.
+Next.js + TypeScript com Supabase Auth e persistência de dados no Supabase; Vercel é a plataforma de hospedagem. A migration do repositório define políticas RLS por proprietário. O cliente usa `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; nunca expor uma chave secret/service-role no browser. A configuração aplicada no projeto remoto deve ser validada separadamente.
 
 ## Users
 
@@ -24,29 +24,34 @@ The confirmed product mechanism is a service ledger with individually valued ent
 
 ## Operating Context
 
-The initial release is an interface-only prototype. The father will often transcribe batches of roughly 200–300 paper service slips manually, primarily on a computer, with quick access from a phone. A later phase may add a database/API, possibly Supabase; a Hermes agent/bot may listen in a Telegram group and read or write database data, and the interface may then show those updates. Vercel is the intended hosting platform. The exact workflow and permissions for the possible employer user are undecided.
+O usuário transcreve lotes de aproximadamente 200–300 talões de papel, principalmente no computador, e também pode acessar a interface pelo celular. O produto atual salva lotes e talões no Supabase e oferece agrupamento, busca local, entrada de valores por voz com revisão e exportação CSV local. Um agente/bot Hermes em grupo do Telegram foi considerado, mas não foi implementado; permissões e fluxo de dados precisam ser definidos antes de qualquer integração. Vercel é a plataforma de hospedagem.
 
 ## Capabilities and Constraints
 
-- Initial phase: UI only; no database, API, Telegram listener, or persistent storage.
-- Planned grouping modes: manual and automatic, both preserving service insertion order.
-- Automatic grouping target semantics are undecided. Any prototype behavior must be identified as an assumption and remain easy to change.
-- Individual service values and insertion order are confirmed. The interface must make high-volume manual transcription practical. Other entry fields and group lifecycle are undecided.
-- Working project title: Painel de Serviços; final product name is undecided.
-- Locale/currency: Brazilian Portuguese and BRL are working assumptions based on the user's context; confirm before connecting real data.
+- Acesso autenticado via Supabase; o SQL do repositório define RLS para restringir os dados ao proprietário. A existência da migration não prova que ela foi aplicada nem que a configuração remota está correta.
+- Valor individual em BRL é obrigatório; data e descrição são opcionais. Preservar a ordem de inserção e manter cada valor visível.
+- Agrupamento manual e agrupamento automático por valor-alvo; a busca da combinação busca o menor excedente possível. A lista pode mostrar membros não consecutivos, sem sugerir um intervalo contínuo.
+- Talões válidos sincronizam automaticamente. A remoção é otimista na interface e restaura o registro e seu estado local se a persistência falhar.
+- Atalhos de teclado e entrada em lote por Web Speech API em pt-BR. A transcrição e os valores permanecem editáveis para revisão antes do cadastro; suporte e permissão de microfone variam por navegador. O aplicativo não armazena áudio bruto.
+- Filtro local por número, valor, data ou descrição, ignorando diferenças de caixa e acentos. O filtro altera apenas a lista visível; totais e agrupamentos continuam considerando o lote inteiro.
+- Exportação CSV explícita e gerada no navegador, independente do filtro. Inclui todos os talões com valor válido, status de sincronização e grupo do modo atual; linhas sem valor válido são omitidas. Conteúdo é escapado para CSV e neutraliza campos que poderiam ser interpretados como fórmulas em planilhas.
+- Não adicionar integrações externas, papéis de usuário ou permissões sem fluxo aprovado. Não usar chaves service-role no cliente e não conceder acesso anônimo para contornar autenticação/RLS.
+- Login, CRUD, isolamento RLS e reconhecimento de voz reais precisam de validação end-to-end em ambiente autorizado; testes unitários e build não comprovam esses fluxos.
+- Localização e moeda: português brasileiro e BRL.
+- Nome de trabalho: Painel de Serviços; nome final ainda não definido.
 
 ## Evidence on Hand
 
-No real service records, company details, branding, or other factual assets have been provided. Use synthetic, visibly identified sample data in the UI; do not imply it is real.
+Nenhum registro real de serviço, detalhe da empresa ou identidade visual definitiva foi fornecido. Não inventar dados reais nem apresentá-los como tais.
 
 ## Product Principles
 
-- Preserve the order in which services are entered.
-- Make repetitive transcription of large batches of paper slips fast and low-friction.
-- Keep each service's value individually visible.
-- Make the total of a group understandable without hiding its member services.
-- Deliver the interface before adding storage or external integrations.
+- Preservar a ordem em que os serviços são inseridos.
+- Tornar a transcrição repetitiva de lotes grandes rápida e com pouca fricção.
+- Manter cada valor individualmente visível.
+- Tornar o total de cada grupo compreensível sem esconder seus serviços membros.
+- Manter dados privados e owner-scoped; não adicionar integração ou exposição de dados sem autorização e política apropriadas.
 
 ## Accessibility & Inclusion
 
-No product-specific accessibility requirements were established. The interface should still use semantic controls, keyboard-accessible interactions, and readable contrast.
+Não foram definidos requisitos específicos de acessibilidade pelo produto. Manter controles semânticos, navegação por teclado, foco visível, mensagens compreensíveis e contraste legível.

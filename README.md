@@ -2,27 +2,45 @@
 
 Projeto pessoal para registrar, agrupar e acompanhar os serviços realizados pelo pai do usuário, eletricista automotivo em uma oficina. **Título de trabalho:** ainda sem nome final.
 
-## Fase atual
+## Estado atual
 
-Interface web em Next.js + TypeScript, preparada para Vercel. O protótipo usa apenas dados fictícios e estado em memória; nada é enviado a uma API ou salvo após recarregar.
+Aplicação web privada em Next.js + TypeScript, com autenticação Supabase e dados persistidos no Supabase. A migration `supabase/migrations/20261209213131_create_service_lots_and_slips.sql` define tabelas e políticas RLS por proprietário; confira separadamente a configuração aplicada no projeto remoto.
 
-## Desenvolvimento
+Recursos implementados:
+
+- Talões em ordem de entrada, com valor obrigatório e data/descrição opcionais; sincronização automática e remoção otimista com restauração em caso de falha.
+- Agrupamento manual e automático por valor-alvo.
+- Atalhos de teclado e entrada de vários valores por voz, com revisão e edição antes de cadastrar.
+- Filtro local por número, valor, data ou descrição; ele altera apenas a lista visível, não os totais nem os agrupamentos.
+- Exportação CSV iniciada pelo usuário e gerada no navegador para todos os talões com valor válido, independente do filtro. Inclui status de sincronização; linhas sem valor válido são omitidas e informadas na interface.
+
+A entrada por voz depende do suporte e das permissões de microfone do navegador. O aplicativo não armazena áudio bruto. A exportação CSV é local e não envia dados para um serviço externo.
+
+## Configuração e desenvolvimento
+
+Use Node.js 24 e pnpm via Corepack. Configure `.env.local` (privado e ignorado pelo Git):
+
+```dotenv
+NEXT_PUBLIC_SUPABASE_URL=<URL do projeto Supabase>
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<chave publishable do Supabase>
+```
+
+Use somente chave publishable no cliente; nunca coloque uma chave `sb_secret` ou service-role em variável `NEXT_PUBLIC_*`. Confira e aplique a migration pelo fluxo autorizado do repositório antes de testar persistência.
 
 ```bash
 source ~/.nvm/nvm.sh
 nvm install
 nvm use
-pnpm install
-pnpm dev
+corepack pnpm install
+corepack pnpm dev
 ```
 
-Abra http://localhost:3000. Verificações: `pnpm test`, `pnpm lint` e `pnpm build`.
+Abra http://localhost:3000. Verificações: `corepack pnpm test`, `corepack pnpm lint`, `corepack pnpm exec tsc --noEmit` e `corepack pnpm build`.
 
-## Etapas futuras (não implementadas)
+## Não implementado / precisa de validação
 
-1. Refinar a interface e confirmar campos/regras de agrupamento.
-2. Conectar API e banco, possivelmente Supabase.
-3. Integrar um agente/bot Hermes a um grupo do Telegram, com permissões definidas.
-4. Hospedar na Vercel e validar o fluxo completo.
+- Integração com agente ou bot no Telegram; fluxo, permissões e acesso ao banco ainda não foram definidos.
+- Papel e permissões de um possível usuário da oficina.
+- Testes unitários e build não comprovam login, CRUD, RLS ou reconhecimento de voz reais. Valide esses fluxos somente em ambiente autorizado, sem compartilhar credenciais.
 
-Ver `PRODUCT.md` para fatos e decisões em aberto.
+Ver `PRODUCT.md` para os fatos do produto e decisões em aberto.
