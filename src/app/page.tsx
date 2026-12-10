@@ -325,6 +325,7 @@ export default function Home() {
               ? { ...item, dbId: savedId, syncStatus: item.revision === entry.revision ? "saved" : "pending" }
               : item,
             ));
+            failedDeletionIds.current.delete(entry.id);
             setPersistenceStatus(deletingEntryIds.current.size > 0 ? "syncing" : failedDeletionIds.current.size > 0 ? "error" : "saved");
             setNotice(`Talão ${formatSequence(entry.sequence)} salvo no Supabase.`);
           } catch (cause) {
