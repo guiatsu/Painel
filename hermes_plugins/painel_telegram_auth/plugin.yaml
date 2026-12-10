@@ -1,0 +1,6 @@
+name: painel-telegram-auth
+version: 0.1.0
+api_version: 1
+description: Fail-closed Telegram DM authorization through the Painel API
+provides_hooks:
+  - pre_gateway_dispatch

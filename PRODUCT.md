@@ -24,7 +24,7 @@ The confirmed product mechanism is a service ledger with individually valued ent
 
 ## Operating Context
 
-O usuário transcreve lotes de aproximadamente 200–300 talões de papel, principalmente no computador, e também pode acessar a interface pelo celular. O produto atual salva lotes e talões no Supabase e oferece agrupamento, busca local, entrada de valores por voz com revisão e exportação CSV local. Um agente/bot Hermes em grupo do Telegram foi considerado, mas não foi implementado; permissões e fluxo de dados precisam ser definidos antes de qualquer integração. Vercel é a plataforma de hospedagem.
+O usuário transcreve lotes de aproximadamente 200–300 talões de papel, principalmente no computador, e também pode acessar a interface pelo celular. O produto atual salva lotes e talões no Supabase e oferece agrupamento, busca local, entrada de valores por voz com revisão e exportação CSV local. A integração Hermes planejada é por DM; existe um gate de autorização fail-closed e um perfil Hermes dedicado com configuração/toolsets separados, mas credenciais de provedor podem ser compartilhadas entre perfis. IDs, token Telegram e endpoints de ações ainda não estão configurados, então o bot não está ativo. Vercel é a plataforma de hospedagem.
 
 ## Capabilities and Constraints
 
@@ -35,7 +35,7 @@ O usuário transcreve lotes de aproximadamente 200–300 talões de papel, princ
 - Atalhos de teclado e entrada em lote por Web Speech API em pt-BR. A transcrição e os valores permanecem editáveis para revisão antes do cadastro; suporte e permissão de microfone variam por navegador. O aplicativo não armazena áudio bruto.
 - Filtro local por número, valor, data ou descrição, ignorando diferenças de caixa e acentos. O filtro altera apenas a lista visível; totais e agrupamentos continuam considerando o lote inteiro.
 - Exportação CSV explícita e gerada no navegador, independente do filtro. Inclui todos os talões com valor válido, status de sincronização e grupo do modo atual; linhas sem valor válido são omitidas. Conteúdo é escapado para CSV e neutraliza campos que poderiam ser interpretados como fórmulas em planilhas.
-- Não adicionar integrações externas, papéis de usuário ou permissões sem fluxo aprovado. Não usar chaves service-role no cliente e não conceder acesso anônimo para contornar autenticação/RLS.
+- Bot Telegram: operar somente em DMs; o gate da API valida remetente e ação, e a allowlist do gateway é defesa adicional. Permissões ausentes negam todo acesso. Endpoints de CRUD/relatório via bot e mapeamento de `owner_id` ainda não existem; não expor dados nem fornecer chave service-role ao agente.
 - Login, CRUD, isolamento RLS e reconhecimento de voz reais precisam de validação end-to-end em ambiente autorizado; testes unitários e build não comprovam esses fluxos.
 - Localização e moeda: português brasileiro e BRL.
 - Nome de trabalho: Painel de Serviços; nome final ainda não definido.

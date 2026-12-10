@@ -12,7 +12,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "test": "node --experimental-strip-types --test src/lib/grouping.test.ts src/lib/auth-actions.test.ts src/lib/spoken-amounts.test.ts"
+    "test": "node --experimental-strip-types --test src/lib/grouping.test.ts src/lib/auth-actions.test.ts src/lib/spoken-amounts.test.ts src/lib/telegram-bot-authorization.test.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

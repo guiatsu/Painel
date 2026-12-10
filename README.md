@@ -13,6 +13,7 @@ Recursos implementados:
 - Atalhos de teclado e entrada de vários valores por voz, com revisão e edição antes de cadastrar.
 - Filtro local por número, valor, data ou descrição; ele altera apenas a lista visível, não os totais nem os agrupamentos.
 - Exportação CSV iniciada pelo usuário e gerada no navegador para todos os talões com valor válido, independente do filtro. Inclui status de sincronização; linhas sem valor válido são omitidas e informadas na interface.
+- Verificação fail-closed de permissões para o perfil de bot Telegram por DM; nenhuma ação de dados do bot está habilitada ainda (detalhes em `BOT-SETUP.md`).
 
 A entrada por voz depende do suporte e das permissões de microfone do navegador. O aplicativo não armazena áudio bruto. A exportação CSV é local e não envia dados para um serviço externo.
 
@@ -39,8 +40,8 @@ Abra http://localhost:3000. Verificações: `corepack pnpm test`, `corepack pnpm
 
 ## Não implementado / precisa de validação
 
-- Integração com agente ou bot no Telegram; fluxo, permissões e acesso ao banco ainda não foram definidos.
+- Operações do bot ainda não implementadas: adicionar/remover talões, relatórios, mapeamento do remetente para `owner_id` e entrada de voz/imagem via Telegram. O gate de permissão e o perfil Hermes estão preparados, mas IDs e token não foram configurados; o bot não está ativo.
 - Papel e permissões de um possível usuário da oficina.
 - Testes unitários e build não comprovam login, CRUD, RLS ou reconhecimento de voz reais. Valide esses fluxos somente em ambiente autorizado, sem compartilhar credenciais.
 
-Ver `PRODUCT.md` para os fatos do produto e decisões em aberto.
+Ver `PRODUCT.md` para os fatos do produto e decisões em aberto. Ver `BOT-SETUP.md` para o contrato do gate Hermes/API e o que ainda impede a ativação do bot.
