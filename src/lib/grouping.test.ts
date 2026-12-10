@@ -8,7 +8,15 @@ import {
   parseAmountToCents,
 } from "./grouping.ts";
 import { getEntryNavigationAction } from "./keyboard-shortcuts.ts";
-import { mapServiceSlip, removeServiceSlipDraft, restoreServiceSlipDraft, type ServiceSlipDraft } from "./service-records.ts";
+import {
+  buildServiceSlipCsvRows,
+  filterServiceSlipDrafts,
+  mapServiceSlip,
+  removeServiceSlipDraft,
+  restoreServiceSlipDraft,
+  serializeServiceSlipCsv,
+  type ServiceSlipDraft,
+} from "./service-records.ts";
 
 const entries = [
   { id: "041", sequence: 41, description: "Diagnóstico elétrico", date: "2026-12-09", amountCents: 18_000 },
@@ -187,4 +195,69 @@ test("optimistic slip deletion removes immediately and rollback restores sequenc
   );
   assert.deepEqual(rolledBack.map((entry) => entry.id), [first.id, second.id, third.id]);
   assert.strictEqual(restoreServiceSlipDraft(rolledBack, second), rolledBack);
+});
+
+test("slip search ignores accents and case across fields without reordering rows", () => {
+  const row = (id: number, sequence: number, description: string, amountCents: number) => mapServiceSlip({
+    id,
+    sequence,
+    amount_cents: amountCents,
+    service_date: "2026-12-10",
+    description,
+    manual_group_id: null,
+  });
+  const rows = [
+    row(41, 41, "Diagnóstico elétrico", 18_000),
+    row(42, 42, "Reparo de chicote", 24_000),
+    row(43, 43, "Revisão de iluminação", 9_500),
+  ];
+
+  assert.deepEqual(filterServiceSlipDrafts(rows, "diagnostico 041").map((entry) => entry.id), ["41"]);
+  assert.deepEqual(filterServiceSlipDrafts(rows, "REPARO 240,00").map((entry) => entry.id), ["42"]);
+  assert.strictEqual(filterServiceSlipDrafts(rows, "  "), rows);
+});
+
+test("CSV export uses Brazilian formatting, escapes delimiters, and neutralizes formulas", () => {
+  const csv = serializeServiceSlipCsv([
+    {
+      sequence: 41,
+      amountCents: 123_456,
+      date: "2026-12-10",
+      description: 'Revisar; "alternador"',
+      group: "G01",
+      syncStatus: "saved",
+    },
+    {
+      sequence: 42,
+      amountCents: 5_000,
+      date: "",
+      description: "=HYPERLINK(\"https://example.com\")",
+      group: "Pendente",
+      syncStatus: "pending",
+    },
+  ]);
+
+  assert.equal(csv, '\uFEFF"Talão";"Valor (R$)";"Data";"Descrição";"Grupo";"Sincronização"\r\n"041";"1.234,56";"10/12/2026";"Revisar; ""alternador""";"G01";"Salvo"\r\n"042";"50,00";"";"\'=HYPERLINK(""https://example.com"")";"Pendente";"Pendente"\r\n');
+});
+
+test("CSV row preparation exports valid drafts and labels ungrouped rows", () => {
+  const saved = mapServiceSlip({
+    id: 101,
+    sequence: 41,
+    amount_cents: 123_456,
+    service_date: "2026-12-10",
+    description: "Diagnóstico",
+    manual_group_id: 1,
+  });
+  const pending = { ...saved, id: "local-42", dbId: null, sequence: 42, amountText: "42,50", description: "", manualGroupId: null, syncStatus: "pending" as const };
+  const blank = { ...pending, id: "local-43", sequence: 43, amountText: "", syncStatus: "draft" as const };
+  const invalid = { ...pending, id: "local-44", sequence: 44, amountText: "x" };
+
+  assert.deepEqual(
+    buildServiceSlipCsvRows([saved, pending, blank, invalid], new Map([[saved.id, "G01"]])),
+    [
+      { sequence: 41, amountCents: 123_456, date: "2026-12-10", description: "Diagnóstico", group: "G01", syncStatus: "saved" },
+      { sequence: 42, amountCents: 4_250, date: "2026-12-10", description: "", group: "Sem grupo", syncStatus: "pending" },
+    ],
+  );
 });

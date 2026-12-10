@@ -1,3 +1,5 @@
+import { parseAmountToCents } from "./grouping.ts";
+
 export type SavedServiceSlip = {
   id: number;
   sequence: number;
@@ -71,6 +73,29 @@ export function amountCentsToInput(amountCents: number): string {
   return `${whole},${cents}`;
 }
 
+function normalizeSlipSearch(value: string): string {
+  return value.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("pt-BR").replace(/\./g, "");
+}
+
+export function filterServiceSlipDrafts(entries: ServiceSlipDraft[], query: string): ServiceSlipDraft[] {
+  const normalizedQuery = normalizeSlipSearch(query).trim();
+  if (!normalizedQuery) return entries;
+
+  const terms = normalizedQuery.split(/\s+/u);
+  return entries.filter((entry) => {
+    const searchable = normalizeSlipSearch([
+      String(entry.sequence).padStart(3, "0"),
+      String(entry.sequence),
+      entry.amountText,
+      `R$ ${entry.amountText}`,
+      entry.date,
+      entry.date.split("-").reverse().join("/"),
+      entry.description,
+    ].join(" "));
+    return terms.every((term) => searchable.includes(term));
+  });
+}
+
 export function removeServiceSlipDraft(entries: ServiceSlipDraft[], id: string): ServiceSlipDraft[] {
   return entries.filter((entry) => entry.id !== id);
 }
@@ -93,4 +118,65 @@ export function mapServiceSlip(row: SavedServiceSlip): ServiceSlipDraft {
     revision: 0,
     syncStatus: "saved",
   };
+}
+
+export type ServiceSlipCsvRow = {
+  sequence: number;
+  amountCents: number;
+  date: string;
+  description: string;
+  group: string;
+  syncStatus: ServiceSlipDraft["syncStatus"];
+};
+
+export function buildServiceSlipCsvRows(
+  entries: ServiceSlipDraft[],
+  groupLabels: ReadonlyMap<string, string>,
+): ServiceSlipCsvRow[] {
+  return entries.flatMap((entry) => {
+    const amountCents = parseAmountToCents(entry.amountText);
+    if (amountCents === null) return [];
+    return [{
+      sequence: entry.sequence,
+      amountCents,
+      date: entry.date,
+      description: entry.description,
+      group: groupLabels.get(entry.id) ?? "Sem grupo",
+      syncStatus: entry.syncStatus,
+    }];
+  });
+}
+
+const csvMoney = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const csvStatusLabels: Record<ServiceSlipDraft["syncStatus"], string> = {
+  draft: "Rascunho",
+  pending: "Pendente",
+  saving: "Salvando",
+  saved: "Salvo",
+  error: "Erro",
+};
+
+function csvCell(value: string): string {
+  const safeValue = /^[\t\r\n \u00a0]*[=+\-@]/u.test(value) ? `'${value}` : value;
+  return `"${safeValue.replace(/"/g, '""')}"`;
+}
+
+function formatCsvDate(date: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/u.exec(date);
+  return match ? `${match[3]}/${match[2]}/${match[1]}` : date;
+}
+
+export function serializeServiceSlipCsv(rows: ServiceSlipCsvRow[]): string {
+  const records = [
+    ["Talão", "Valor (R$)", "Data", "Descrição", "Grupo", "Sincronização"],
+    ...rows.map((row) => [
+      String(row.sequence).padStart(3, "0"),
+      csvMoney.format(row.amountCents / 100),
+      formatCsvDate(row.date),
+      row.description,
+      row.group,
+      csvStatusLabels[row.syncStatus],
+    ]),
+  ];
+  return `\uFEFF${records.map((record) => record.map(csvCell).join(";")).join("\r\n")}\r\n`;
 }

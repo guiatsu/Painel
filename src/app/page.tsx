@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import type { User } from "@supabase/supabase-js";
-import { Check, Database as DatabaseIcon, LogOut, Plus, Trash2 } from "lucide-react";
+import { Check, Database as DatabaseIcon, Download, LogOut, Plus, Search, Trash2, X } from "lucide-react";
 
 import { AuthForm } from "@/components/auth-form";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { buildServiceEntry, createManualGroup, groupServicesByTarget, localDateInputValue, parseAmountToCents } from "@/lib/grouping";
 import { getEntryNavigationAction, type EntryField } from "@/lib/keyboard-shortcuts";
-import { appendSpokenAmounts, amountCentsToInput, mapServiceSlip, removeServiceSlipDraft, restoreServiceSlipDraft, type ServiceSlipDraft } from "@/lib/service-records";
+import { appendSpokenAmounts, amountCentsToInput, buildServiceSlipCsvRows, filterServiceSlipDrafts, mapServiceSlip, removeServiceSlipDraft, restoreServiceSlipDraft, serializeServiceSlipCsv, type ServiceSlipDraft } from "@/lib/service-records";
 import { VoiceEntryDialog } from "@/components/voice-entry-dialog";
 import { createClient as createSupabaseClient } from "@/lib/supabase/client";
 import type { Database } from "@/lib/supabase/database.types";
@@ -57,6 +57,7 @@ export default function Home() {
   const [authLoading, setAuthLoading] = useState(true);
   const [authError, setAuthError] = useState("");
   const [entries, setEntries] = useState<EntryDraft[]>(INITIAL_ENTRIES);
+  const [filterText, setFilterText] = useState("");
   const [activeLot, setActiveLot] = useState<ServiceLot | null>(null);
   const [persistenceStatus, setPersistenceStatus] = useState<PersistenceStatus>("loading");
   const [dataLoading, setDataLoading] = useState(false);
@@ -77,6 +78,8 @@ export default function Home() {
     const parsed = buildServiceEntry(entry);
     return parsed ? [parsed] : [];
   }), [entries]);
+  const visibleEntries = useMemo(() => filterServiceSlipDrafts(entries, filterText), [entries, filterText]);
+  const hasActiveFilter = filterText.trim().length > 0;
   const totalCents = parsedEntries.reduce((total, entry) => total + entry.amountCents, 0);
   const targetCents = parseAmountToCents(targetText);
   const userId = user?.id;
@@ -97,6 +100,10 @@ export default function Home() {
     automaticResult.pending.forEach((entry) => membership.set(entry.id, "Pendente"));
     return membership;
   }, [automaticResult]);
+  const exportRows = useMemo(
+    () => buildServiceSlipCsvRows(entries, mode === "manual" ? manualGroupById : automaticGroupById),
+    [entries, mode, manualGroupById, automaticGroupById],
+  );
   const automaticGroupEnds = useMemo(() => {
     const ends = new Map<string, { label: string; sequences: string; totalCents: number; count: number }>();
     automaticResult.groups.forEach((group, index) => {
@@ -404,20 +411,20 @@ export default function Home() {
       return;
     }
 
-    const index = entries.findIndex((item) => item.id === entry.id);
+    const index = visibleEntries.findIndex((item) => item.id === entry.id);
     if (index < 0) return;
     if (event.key === "Enter" && !event.shiftKey) {
       if (parseAmountToCents(entry.amountText) === null) {
         setNotice("Digite um valor válido antes de avançar.");
         return;
       }
-      const next = entries[index + 1];
+      const next = visibleEntries[index + 1];
       if (next) focusEntryField(next.id, "amount");
       else addEntry();
       return;
     }
 
-    const destination = entries[index + (action === "previous" ? -1 : 1)];
+    const destination = visibleEntries[index + (action === "previous" ? -1 : 1)];
     if (!destination) {
       setNotice(action === "previous" ? "Este é o primeiro talão." : "Não há outro talão nessa direção.");
       return;
@@ -438,6 +445,7 @@ export default function Home() {
   }
 
   function addEntry() {
+    setFilterText("");
     const sequence = entries.reduce((max, entry) => Math.max(max, entry.sequence), 0) + 1;
     const id = `local-${sequence}-${Date.now()}`;
     setEntries((current) => [...current, createBlankEntry(sequence, id)]);
@@ -452,6 +460,7 @@ export default function Home() {
       return;
     }
 
+    setFilterText("");
     const defaultDate = localDateInputValue();
     const idSeed = Date.now();
     setEntries((current) => appendSpokenAmounts(current, amountTexts, defaultDate, idSeed));
@@ -479,7 +488,8 @@ export default function Home() {
       const entryIndex = group.entryIds.indexOf(id);
       return entryIndex < 0 ? [] : [{ groupId: group.id, groupIndex, entryIndex }];
     });
-    const destination = entries[index - 1] ?? entries[index + 1] ?? null;
+    const visibleIndex = visibleEntries.findIndex((entry) => entry.id === id);
+    const destination = visibleEntries[visibleIndex - 1] ?? visibleEntries[visibleIndex + 1] ?? null;
     focusAfterRemove.current = { id: destination?.id ?? null, field: focusField };
 
     if (removedDbId !== null) {
@@ -593,6 +603,31 @@ export default function Home() {
     setNotice("Conferência visual marcada nesta sessão; os talões seguem salvos no Supabase.");
   }
 
+  function downloadCsv() {
+    if (exportRows.length === 0) {
+      setNotice("Não há talões com valor válido para exportar.");
+      return;
+    }
+
+    const url = URL.createObjectURL(new Blob([serializeServiceSlipCsv(exportRows)], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `painel-servicos-${localDateInputValue()}.csv`;
+    link.style.display = "none";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
+
+    const skippedRows = entries.length - exportRows.length;
+    const unsyncedRows = exportRows.filter((row) => row.syncStatus !== "saved").length;
+    setNotice([
+      `Download CSV iniciado com ${exportRows.length} talões.`,
+      skippedRows > 0 ? `${skippedRows} linha(s) sem valor válido foram omitidas.` : "",
+      unsyncedRows > 0 ? `${unsyncedRows} talão(ões) ainda não sincronizados estão identificados no arquivo.` : "",
+    ].filter(Boolean).join(" "));
+  }
+
   async function signOut() {
     const supabase = supabaseRef.current;
     if (!supabase) return;
@@ -660,6 +695,7 @@ export default function Home() {
           </div>
           <div className="flex flex-wrap gap-2 self-start sm:self-auto">
             <VoiceEntryDialog onCommit={addSpokenEntries} />
+            <Button type="button" variant="outline" onClick={downloadCsv} disabled={exportRows.length === 0} title="Baixa todos os talões válidos do lote, não apenas os filtrados." className="h-11 rounded-[8px] px-3 text-xs font-bold"><Download aria-hidden="true" className="mr-2 size-4" />Exportar CSV</Button>
             <Button id="add-entry-button" type="button" onClick={addEntry} className="h-11 rounded-[8px] bg-primary px-4 text-xs font-bold text-primary-foreground hover:bg-primary/90"><Plus aria-hidden="true" className="mr-2 size-4" />Adicionar talão</Button>
           </div>
         </div>
@@ -673,9 +709,17 @@ export default function Home() {
 
         <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_326px]">
           <section id="entries" className="min-w-0 overflow-hidden rounded-[14px] border border-border bg-card" aria-labelledby="entries-heading">
-            <div className="flex min-h-[80px] items-center justify-between gap-3 border-b border-border px-4 py-4 sm:px-5">
+            <div className="flex min-h-[80px] flex-wrap items-center justify-between gap-3 border-b border-border px-3 py-4 sm:px-5">
               <div><h2 id="entries-heading" className="text-base font-bold">Talões do lote</h2><p className="mt-1 text-[11px] text-muted-foreground">Valor obrigatório. Data e descrição são opcionais.</p></div>
-              <div className="flex shrink-0 flex-col items-end gap-1"><span className="hidden items-center gap-1.5 whitespace-nowrap text-[11px] text-muted-foreground sm:flex"><kbd className="rounded-[4px] border border-border bg-muted px-1.5 py-0.5 text-[10px] text-foreground">Enter</kbd> Próxima linha</span><span className="text-[10px] text-muted-foreground">{entries.length} linhas</span></div>
+              <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
+                <div className="relative min-w-0 flex-1 sm:w-[240px] sm:flex-none">
+                  <label className="sr-only" htmlFor="slip-filter">Filtrar talões</label>
+                  <Search aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                  <Input id="slip-filter" value={filterText} onChange={(event) => setFilterText(event.target.value)} placeholder="Nº, valor, data ou descrição" autoComplete="off" className="h-9 rounded-[6px] border border-input bg-input pl-8 pr-9 text-xs shadow-none focus-visible:border-primary-text focus-visible:ring-2 focus-visible:ring-primary-text/65" />
+                  {filterText && <Button variant="ghost" size="icon" type="button" onClick={() => setFilterText("")} aria-label="Limpar filtro" title="Limpar filtro" className="absolute right-1 top-1/2 size-7 -translate-y-1/2 text-muted-foreground hover:text-foreground"><X aria-hidden="true" className="size-3.5" /></Button>}
+                </div>
+                <span role="status" aria-live="polite" className="shrink-0 whitespace-nowrap text-[10px] text-muted-foreground">{hasActiveFilter ? `${visibleEntries.length} de ${entries.length}` : `${entries.length} linhas`}</span>
+              </div>
             </div>
             <div className="flex flex-wrap gap-x-4 gap-y-1 border-b border-border px-3 py-2 text-[10px] text-muted-foreground sm:px-4" aria-label="Atalhos de teclado">
               <span><kbd className="rounded-[4px] border border-border bg-muted px-1 py-0.5 text-foreground">Shift+Enter</kbd> Voltar</span>
@@ -683,7 +727,7 @@ export default function Home() {
               <span><kbd className="rounded-[4px] border border-border bg-muted px-1 py-0.5 text-foreground">Alt+Backspace</kbd> Apagar · confirma</span>
             </div>
             <div className="divide-y divide-border sm:hidden">
-              {entries.length === 0 ? <p className="px-3 py-8 text-center text-xs text-muted-foreground">Nenhum talão neste lote. Adicione uma linha para começar.</p> : entries.map((entry) => {
+              {visibleEntries.length === 0 ? <p role="status" className="px-3 py-8 text-center text-xs text-muted-foreground">{hasActiveFilter ? "Nenhum talão corresponde ao filtro." : "Nenhum talão neste lote. Adicione uma linha para começar."}</p> : visibleEntries.map((entry) => {
                 const amountCents = parseAmountToCents(entry.amountText);
                 const invalidAmount = entry.amountText.trim() !== "" && amountCents === null;
                 const groupLabel = mode === "manual" ? manualGroupById.get(entry.id) : automaticGroupById.get(entry.id);
@@ -723,7 +767,7 @@ export default function Home() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {entries.length === 0 ? <TableRow><TableCell colSpan={6} className="py-8 text-center text-muted-foreground">Nenhum talão neste lote. Adicione uma linha para começar.</TableCell></TableRow> : entries.map((entry) => {
+                  {visibleEntries.length === 0 ? <TableRow><TableCell colSpan={6} className="py-8 text-center text-muted-foreground"><p role="status">{hasActiveFilter ? "Nenhum talão corresponde ao filtro." : "Nenhum talão neste lote. Adicione uma linha para começar."}</p></TableCell></TableRow> : visibleEntries.map((entry) => {
                     const amountCents = parseAmountToCents(entry.amountText);
                     const invalidAmount = entry.amountText.trim() !== "" && amountCents === null;
                     const groupLabel = mode === "manual" ? manualGroupById.get(entry.id) : automaticGroupById.get(entry.id);
