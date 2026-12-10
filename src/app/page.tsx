@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { buildServiceEntry, createManualGroup, groupServicesByTarget, localDateInputValue, parseAmountToCents } from "@/lib/grouping";
 import { getEntryNavigationAction, type EntryField } from "@/lib/keyboard-shortcuts";
-import { appendSpokenAmounts, amountCentsToInput, mapServiceSlip, type ServiceSlipDraft } from "@/lib/service-records";
+import { appendSpokenAmounts, amountCentsToInput, mapServiceSlip, removeServiceSlipDraft, restoreServiceSlipDraft, type ServiceSlipDraft } from "@/lib/service-records";
 import { VoiceEntryDialog } from "@/components/voice-entry-dialog";
 import { createClient as createSupabaseClient } from "@/lib/supabase/client";
 import type { Database } from "@/lib/supabase/database.types";
@@ -69,6 +69,8 @@ export default function Home() {
   const focusAfterAdd = useRef<string | null>(null);
   const focusAfterRemove = useRef<{ id: string | null; field: EntryField } | null>(null);
   const savingEntryIds = useRef(new Set<string>());
+  const deletingEntryIds = useRef(new Set<string>());
+  const failedDeletionIds = useRef(new Set<string>());
   const [reviewed, setReviewed] = useState(false);
 
   const parsedEntries = useMemo(() => entries.flatMap((entry) => {
@@ -323,7 +325,7 @@ export default function Home() {
               ? { ...item, dbId: savedId, syncStatus: item.revision === entry.revision ? "saved" : "pending" }
               : item,
             ));
-            setPersistenceStatus("saved");
+            setPersistenceStatus(deletingEntryIds.current.size > 0 ? "syncing" : failedDeletionIds.current.size > 0 ? "error" : "saved");
             setNotice(`Talão ${formatSequence(entry.sequence)} salvo no Supabase.`);
           } catch (cause) {
             const message = cause && typeof cause === "object" && "message" in cause
@@ -371,7 +373,7 @@ export default function Home() {
     const target = fieldIds
       .map((fieldId) => document.getElementById(fieldId))
       .find((element) => element && element.getClientRects().length > 0);
-    target?.focus();
+    target?.focus({ preventScroll: true });
   }
 
   function handleEntryKeyDown(event: KeyboardEvent<HTMLElement>, entry: EntryDraft) {
@@ -457,52 +459,98 @@ export default function Home() {
     setReviewed(false);
   }
 
-  async function removeEntry(id: string, focusField: EntryField = "amount") {
+  function removeEntry(id: string, focusField: EntryField = "amount") {
     const index = entries.findIndex((entry) => entry.id === id);
     const removed = entries[index];
     if (!removed) return;
+    const removedDbId = removed.dbId;
     if (removed.syncStatus === "saving" || savingEntryIds.current.has(id)) {
       setNotice("Aguarde o salvamento terminar antes de remover este talão.");
       return;
     }
 
-    if (removed.dbId !== null) {
-      const supabase = supabaseRef.current;
-      if (!supabase || !user) return;
-      setPersistenceStatus("syncing");
+    const supabase = supabaseRef.current;
+    const currentUser = user;
+    if (removedDbId !== null && (!supabase || !currentUser)) return;
+
+    const selectedIndex = selectedIds.indexOf(id);
+    const removedGroupPositions = manualGroups.flatMap((group, groupIndex) => {
+      const entryIndex = group.entryIds.indexOf(id);
+      return entryIndex < 0 ? [] : [{ groupId: group.id, groupIndex, entryIndex }];
+    });
+    const destination = entries[index - 1] ?? entries[index + 1] ?? null;
+    focusAfterRemove.current = { id: destination?.id ?? null, field: focusField };
+
+    if (removedDbId !== null) {
+      failedDeletionIds.current.delete(id);
+      deletingEntryIds.current.add(id);
       savingEntryIds.current.add(id);
+      setPersistenceStatus("syncing");
+    }
+
+    setEntries((current) => removeServiceSlipDraft(current, id));
+    setSelectedIds((current) => current.filter((selectedId) => selectedId !== id));
+    setManualGroups((current) => current.map((group) => ({ ...group, entryIds: group.entryIds.filter((entryId) => entryId !== id) })).filter((group) => group.entryIds.length > 0));
+    setReviewed(false);
+
+    if (removedDbId === null || !supabase || !currentUser) return;
+
+    void (async () => {
       try {
         const { error } = await supabase
           .from("service_slips")
           .delete()
-          .eq("id", removed.dbId)
-          .eq("owner_id", user.id)
+          .eq("id", removedDbId)
+          .eq("owner_id", currentUser.id)
           .select("id")
           .single();
-        if (error) {
-          setPersistenceStatus("error");
-          setNotice(`Não foi possível remover o talão: ${explainDatabaseError(error)}`);
-          return;
-        }
+        if (error) throw error;
+        failedDeletionIds.current.delete(id);
       } catch (cause) {
+        failedDeletionIds.current.add(id);
+        setEntries((current) => restoreServiceSlipDraft(current, removed));
+        if (selectedIndex >= 0) {
+          setSelectedIds((current) => {
+            if (current.includes(id)) return current;
+            const next = [...current];
+            next.splice(Math.min(selectedIndex, next.length), 0, id);
+            return next;
+          });
+        }
+        if (removedGroupPositions.length > 0) {
+          setManualGroups((current) => {
+            const next = [...current];
+            for (const { groupId, groupIndex, entryIndex } of removedGroupPositions) {
+              const currentIndex = next.findIndex((group) => group.id === groupId);
+              if (currentIndex < 0) {
+                next.splice(Math.min(groupIndex, next.length), 0, { id: groupId, entryIds: [id] });
+                continue;
+              }
+              const group = next[currentIndex];
+              if (!group || group.entryIds.includes(id)) continue;
+              const entryIds = [...group.entryIds];
+              entryIds.splice(Math.min(entryIndex, entryIds.length), 0, id);
+              next[currentIndex] = { ...group, entryIds };
+            }
+            return next;
+          });
+        }
+        const errorInfo = cause && typeof cause === "object" && "message" in cause
+          ? {
+            code: "code" in cause && typeof cause.code === "string" ? cause.code : undefined,
+            message: String(cause.message),
+          }
+          : { message: cause instanceof Error ? cause.message : "falha de conexão" };
         setPersistenceStatus("error");
-        setNotice(`Não foi possível remover o talão: ${cause instanceof Error ? cause.message : "falha de conexão"}`);
-        return;
+        setNotice(`Não foi possível remover o talão: ${explainDatabaseError(errorInfo)}`);
       } finally {
         savingEntryIds.current.delete(id);
+        deletingEntryIds.current.delete(id);
+        if (deletingEntryIds.current.size === 0 && savingEntryIds.current.size === 0) {
+          setPersistenceStatus(failedDeletionIds.current.size > 0 ? "error" : "saved");
+        }
       }
-    }
-
-    const destination = entries[index - 1] ?? entries[index + 1] ?? null;
-    focusAfterRemove.current = { id: destination?.id ?? null, field: focusField };
-    setEntries((current) => current.filter((entry) => entry.id !== id));
-    setSelectedIds((current) => current.filter((selectedId) => selectedId !== id));
-    setManualGroups((current) => current.map((group) => ({ ...group, entryIds: group.entryIds.filter((entryId) => entryId !== id) })).filter((group) => group.entryIds.length > 0));
-    setNotice(removed.dbId === null
-      ? `Talão ${formatSequence(removed.sequence)} removido da lista.`
-      : `Talão ${formatSequence(removed.sequence)} removido do Supabase.`);
-    setPersistenceStatus("saved");
-    setReviewed(false);
+    })();
   }
 
   function toggleSelection(id: string) {

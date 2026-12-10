@@ -8,7 +8,7 @@ import {
   parseAmountToCents,
 } from "./grouping.ts";
 import { getEntryNavigationAction } from "./keyboard-shortcuts.ts";
-import { mapServiceSlip, type ServiceSlipDraft } from "./service-records.ts";
+import { mapServiceSlip, removeServiceSlipDraft, restoreServiceSlipDraft, type ServiceSlipDraft } from "./service-records.ts";
 
 const entries = [
   { id: "041", sequence: 41, description: "Diagnóstico elétrico", date: "2026-12-09", amountCents: 18_000 },
@@ -162,4 +162,29 @@ test("spoken amounts fill the blank draft first and append pending rows in order
   ]);
   assert.equal(result[1]?.description, "Nota preservada");
   assert.equal(blank.amountText, "");
+});
+
+test("optimistic slip deletion removes immediately and rollback restores sequence order", () => {
+  const row = (sequence: number) => mapServiceSlip({
+    id: sequence,
+    sequence,
+    amount_cents: sequence * 1_000,
+    service_date: null,
+    description: null,
+    manual_group_id: null,
+  });
+  const [first, second, third] = [row(1), row(2), row(3)];
+
+  const afterTwoDeletes = removeServiceSlipDraft(
+    removeServiceSlipDraft([first, second, third], second.id),
+    third.id,
+  );
+  assert.deepEqual(afterTwoDeletes.map((entry) => entry.id), [first.id]);
+
+  const rolledBack = restoreServiceSlipDraft(
+    restoreServiceSlipDraft(afterTwoDeletes, second),
+    third,
+  );
+  assert.deepEqual(rolledBack.map((entry) => entry.id), [first.id, second.id, third.id]);
+  assert.strictEqual(restoreServiceSlipDraft(rolledBack, second), rolledBack);
 });

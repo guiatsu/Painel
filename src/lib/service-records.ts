@@ -71,6 +71,15 @@ export function amountCentsToInput(amountCents: number): string {
   return `${whole},${cents}`;
 }
 
+export function removeServiceSlipDraft(entries: ServiceSlipDraft[], id: string): ServiceSlipDraft[] {
+  return entries.filter((entry) => entry.id !== id);
+}
+
+export function restoreServiceSlipDraft(entries: ServiceSlipDraft[], entry: ServiceSlipDraft): ServiceSlipDraft[] {
+  if (entries.some((current) => current.id === entry.id)) return entries;
+  return [...entries, entry].sort((left, right) => left.sequence - right.sequence);
+}
+
 export function mapServiceSlip(row: SavedServiceSlip): ServiceSlipDraft {
   return {
     id: String(row.id),
